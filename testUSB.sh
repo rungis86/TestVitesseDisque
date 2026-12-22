@@ -18,11 +18,11 @@ ChoixDisque(){
 	read disque
 
 	echo
-	echo "$(tput setaf 2)Voulez-vous lancer le test avec le disque $disque ? (O/N)$(tput setaf 15)"
+	echo "$(tput setaf 2)Voulez-vous lancer le test avec le disque $disque ? (o/n)$(tput setaf 15)"
 	
 	read ReponseTest
 
-	if [[ $ReponseTest != "O" ]]; then
+	if [[ $ReponseTest != "o" ]]; then
 		echo "Fin du programme"
 		exit
 	else
@@ -38,13 +38,13 @@ ModeleCleUSB(){
 
 TestEcriture(){
 	NbTest=3
-	PointDeMontage=$(lsblk -o MOUNTPOINTS $disque | tail -n 1)
+	PointDeMontage=$(lsblk -o MOUNTPOINT $disque | tail -n 1)
 
 	echo "Démarrage du test d'écriture"
 	echo
 
 	for i in $(seq $NbTest); do
-		dd if=/dev/zero of="$PointDeMontage/tempfile" bs=1M count=1024 2>> /tmp/TestEcriture
+		dd if=/dev/zero of="$PointDeMontage/tempfile" bs=1M count=512 2>> /tmp/TestEcriture
 	done
 
 	VitesseEcritureMoyenne=$(grep MB /tmp/TestEcriture | sed -e 's/,/./g' | awk '{sum+=$9} END {print sum/3}')
@@ -59,7 +59,7 @@ TestLecture(){
 	sudo /sbin/sysctl -w vm.drop_caches=3 > /dev/null
 
 	for i in $(seq $NbTest); do
-		dd if="$PointDeMontage/tempfile" of=/dev/null bs=1M count=1024 2>> /tmp/TestLecture
+		dd if="$PointDeMontage/tempfile" of=/dev/null bs=1M count=512 2>> /tmp/TestLecture
 	done	
 
 	VitesseLectureMoyenne=$(grep MB /tmp/TestLecture | sed -e 's/,/./g' | awk '{sum+=$9} END {print sum/3}')
@@ -87,6 +87,11 @@ RemplissageFichierBDDTests(){
 	echo "" >> FichierBDDTest
 }
 
+RemplissageFichierBDDcsv(){
+	DateHeure=$(date)
+	echo "$DateHeure;$NomModeleCleUSB;$VitesseEcritureMoyenne;$VitesseLectureMoyenne" >> BDDcsv.csv
+}
+
 main(){
 	DroitsRoot
 	ListePeripheriques
@@ -96,7 +101,7 @@ main(){
 	TestLecture
 	SuppressionTempfile
 	AffichageResultats
-	RemplissageFichierBDDTests
+	RemplissageFichierBDDcsv
 }
 
 main
